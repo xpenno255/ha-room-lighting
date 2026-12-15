@@ -1,6 +1,5 @@
 """Run the Kitchen blueprint in a temporary HA instance with simulated light outputs."""
 from datetime import UTC, datetime, timedelta
-import json
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -15,9 +14,8 @@ from homeassistant.util.yaml import load_yaml
 
 ROOT = Path(__file__).parents[1]
 AUTO = ROOT / 'automations'
-PROFILE = json.loads((ROOT / 'profiles.json').read_text())['lighting_overrides']['kitchen']
-GROUP = PROFILE['light']
-CONTROLLER = PROFILE['automation']
+GROUP = 'light.kitchen_diner_lights_all'
+CONTROLLER = 'automation.kitchen_diner_lights_apply_mode'
 OCCUPANCY = 'binary_sensor.kitchen_diner_occupancy'
 MODE = 'input_select.kitchen_diner_lights_mode'
 PLAN = 'input_text.kitchen_lights_schedule'

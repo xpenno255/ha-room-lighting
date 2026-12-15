@@ -1,6 +1,5 @@
 """Exercise the deployed room controller actions with simulated services and short delays."""
 import asyncio
-import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import IsolatedAsyncioTestCase
@@ -13,7 +12,7 @@ from homeassistant.util.yaml import load_yaml
 
 ROOT = Path(__file__).parents[1]
 AUTO = ROOT / 'automations'
-RULES = json.loads((ROOT / 'profiles.json').read_text())['lighting_overrides']
+GROUPS = {'living_room': 'light.living_room_lights_all', 'study': 'light.study', 'studio': 'light.studio_lights'}
 
 
 class RoomLightsTest(IsolatedAsyncioTestCase):
@@ -33,7 +32,7 @@ class RoomLightsTest(IsolatedAsyncioTestCase):
         self.set('input_boolean.holiday_mode', 'off')
 
     def controller(self, room, *, timer=False):
-        group = RULES[room]['light']
+        group = GROUPS[room]
         self.set(f'input_select.{room}_lights_mode', 'normal', {'options': ['normal']})
         self.set(f'input_boolean.{room}_lights_override', 'off')
         self.set(f'binary_sensor.{room}_occupancy', 'off')
@@ -79,7 +78,7 @@ class RoomLightsTest(IsolatedAsyncioTestCase):
                 self.set(f'input_boolean.{room}_lights_override', 'on')
                 await run('off')
                 self.assertEqual(self.calls, [('turn_on', scene, None), off,
-                                              ('turn_on', RULES[room]['light'], 35), off, off])
+                                              ('turn_on', GROUPS[room], 35), off, off])
                 self.calls.clear()
 
     async def test_voice_replaces_vacancy_and_occupancy_cancels_voice_delay(self):
@@ -115,7 +114,7 @@ class RoomLightsTest(IsolatedAsyncioTestCase):
         self.assertEqual(self.calls[-1], ('turn_on', ['light.living_room_lights', 'light.living_room_govee_lights'], 35))
         self.set('input_boolean.living_room_lights_override', 'on')
         await run('off')
-        self.assertEqual(self.calls[-1], ('turn_off', RULES['living_room']['light'], None))
+        self.assertEqual(self.calls[-1], ('turn_off', GROUPS['living_room'], None))
         await self.hass.async_block_till_done()
         self.assertEqual(self.events, [{'action': 'on'}] * 5 + [{'action': 'off'}])
 
