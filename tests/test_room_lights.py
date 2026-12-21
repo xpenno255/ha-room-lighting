@@ -81,6 +81,17 @@ class RoomLightsTest(IsolatedAsyncioTestCase):
                                               ('turn_on', GROUPS[room], 35), off, off])
                 self.calls.clear()
 
+    async def test_requested_level_stays_in_an_occupied_room(self):
+        for room, scene in [('study', 'scene.study_lights_bright'), ('studio', 'scene.studio_lights')]:
+            with self.subTest(room=room):
+                run = self.controller(room)
+                self.set(f'binary_sensor.{room}_occupancy', 'on')
+                await run('on', 35)
+                await run('on')
+                # One command each: the normal scene used to follow the level at once.
+                self.assertEqual(self.calls, [('turn_on', GROUPS[room], 35), ('turn_on', scene, None)])
+                self.calls.clear()
+
     async def test_voice_replaces_vacancy_and_occupancy_cancels_voice_delay(self):
         run = self.controller('study')
         pending = asyncio.create_task(run(trigger={'id': 'vacant'}))
